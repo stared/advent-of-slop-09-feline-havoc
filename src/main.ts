@@ -53,7 +53,8 @@ for (const angle of [0, 60, 120]) {
     );
   angel += "</g>";
 }
-const wires: [number, number, number, number, number, number][] = [
+type Wire = [number, number, number, number, number, number];
+const originalWires: Wire[] = [
   [269, 174, 303, 206, 376, 184],
   [221, 253, 336, 304, 415, 249],
   [166, 345, 314, 409, 466, 332],
@@ -82,23 +83,64 @@ const placements: [number, number][] = [
   [429, 383],
   [486, 401],
 ];
-const canopy = pine(320, 86, 450, 4);
-const balls = placements.map(([preferredX, preferredY]) => {
+const lastLevel = 4;
+let level = 1,
+  remaining = 0,
+  transitioning = false;
+let wires: Wire[] = [];
+let balls: { x: number; y: number; anchorY: number }[] = [];
+function branchAnchor(x: number, y: number, ceiling = Infinity) {
   const anchors = branches
-    .filter((branch) => branch.y <= preferredY - 4)
-    .map((branch) => ({
-      x: Math.max(branch.left, Math.min(branch.right, preferredX)),
-      y: branch.y,
-    }));
-  const distance = (point: { x: number; y: number }) =>
-    Math.hypot(point.x - preferredX, point.y - (preferredY - 10));
-  const anchor = anchors.reduce((a, b) => (distance(a) <= distance(b) ? a : b));
-  return {
-    x: anchor.x,
-    y: Math.min(preferredY, anchor.y + 22),
-    anchorY: anchor.y,
-  };
-});
+    .filter((b) => b.y <= ceiling)
+    .map((b) => ({ x: Math.max(b.left, Math.min(x, b.right)), y: b.y }));
+  return anchors.reduce((a, b) =>
+    Math.hypot(a.x - x, a.y - y) <= Math.hypot(b.x - x, b.y - y) ? a : b,
+  );
+}
+function buildTree() {
+  branches.length = 0;
+  const canopy = pine(320, 86, 450, level + 2);
+  wires =
+    level === 1
+      ? [originalWires[1]!, [154, 368, 208, 403, 267, 374]]
+      : [...originalWires];
+  if (level >= 3)
+    wires.push([244, 221, 267, 240, 290, 224], [371, 394, 416, 420, 461, 399]);
+  if (level >= 4)
+    wires.push([180, 323, 200, 340, 222, 325], [343, 163, 354, 175, 365, 164]);
+  if (level !== 2) {
+    wires = wires.map(([x, y, cx, cy, ex, ey]) => {
+      const a = branchAnchor(x, y),
+        b = branchAnchor(ex, ey);
+      return [a.x, a.y, cx, cy + (a.y - y + b.y - ey) / 2, b.x, b.y];
+    });
+  }
+  const positions =
+    level === 1 ? placements.filter((_, i) => i % 2 === 0) : placements;
+  balls = positions.map(([preferredX, preferredY]) => {
+    const anchor = branchAnchor(preferredX, preferredY - 10, preferredY - 4);
+    return {
+      x: anchor.x,
+      y: Math.min(preferredY, anchor.y + 22),
+      anchorY: anchor.y,
+    };
+  });
+  // Fill the widest gaps first so the extra ornaments remain individually hittable.
+  for (let i = 0; i < Math.max(0, level - 2) * 7; i++) {
+    const candidates = branches
+      .filter((b) => b.y < 431)
+      .map((b) => ({ x: (b.left + b.right) / 2, y: b.y + 6, anchorY: b.y }));
+    const clearance = (candidate: (typeof balls)[number]) =>
+      Math.min(
+        ...balls.map((b) => Math.hypot(candidate.x - b.x, candidate.y - b.y)),
+      );
+    balls.push(
+      candidates.reduce((a, b) => (clearance(a) > clearance(b) ? a : b)),
+    );
+  }
+  remaining = balls.filter((_, i) => i % 5 !== 3).length + wires.length;
+  return canopy;
+}
 function hanger(x: number, y: number, anchorY: number, i: number) {
   return (
     `<g id="hanger-${i}" pointer-events="none">` +
@@ -116,9 +158,10 @@ function ornament(x: number, y: number, i: number) {
       circle(-4, 10, 2, paper);
   return (
     `<g data-ball="${i}" transform="translate(${x} ${y})"><g>` +
+    `<g transform="scale(${[1.16, 1, 0.82, 0.68][level - 1]})">` +
     path("M-4 1H4V6H-4Z", ink) +
     art +
-    "</g></g>"
+    "</g></g></g>"
   );
 }
 const outerRings = angel;
@@ -229,10 +272,19 @@ function reset() {
   lives = 7;
   score = start = 0;
   ended = false;
-  phase = -1;
+  level = 1;
   get("#hearts").innerHTML = '<span class="heart">♥</span>'.repeat(lives);
+  renderLevel();
+}
+function renderLevel() {
+  const canopy = buildTree();
+  transitioning = false;
+  phase = -1;
+  start = level === 1 ? 0 : performance.now();
+  clearTimeout(msgTimer);
   hud();
-  get("time").textContent = "◷ 01:00";
+  get("#level").textContent = "LV " + level;
+  get("time").textContent = "◷ 30";
   get("#end").setAttribute("hidden", "");
   get("#message").textContent = "";
   field.innerHTML =
@@ -305,8 +357,43 @@ function snip(wire: Element, hitX: number) {
     .forEach((animation) => animation.beginElement());
   tone(1800, 0.07, "sawtooth");
 }
+function shatter() {
+  transitioning = true;
+  const a = get("#angel");
+  a.classList.remove("vulnerable", "shake");
+  get("#message").textContent = "";
+  // Rings, eyes and gilded splinters scatter from the crown onto the floor.
+  a.innerHTML = Array.from({ length: 14 + level * 4 }, (_, i) => {
+    const angle = i * 2.4,
+      x = 31 * Math.cos(angle),
+      y = 29 * Math.sin(angle);
+    const piece =
+      i % 3 === 0
+        ? eye(0, 0, 0.8)
+        : path("M-8 -3Q0 -7 9 -3L6 2Q0 -1 -7 3Z", gold, ink, 1.3);
+    return `<g transform="translate(${x} ${y})"><g class="shard" style="--dx:${Math.cos(angle) * (40 + i * 3)}px;--dy:${414 - y}px;--spin:${i * 53}deg">${piece}</g></g>`;
+  }).join("");
+  tone(820, 0.6, "sawtooth");
+  if (lives < 7) {
+    const heart = get("#hearts").children[lives++]!;
+    heart.classList.remove("broken");
+    heart.classList.add("regained");
+    hud();
+  }
+  setTimeout(() => {
+    if (level === lastLevel) finish("Heaven in pieces!");
+    else {
+      level++;
+      renderLevel();
+    }
+  }, 1050);
+}
 field.onpointerdown = (e) => {
-  if (ended) return;
+  if (ended || transitioning) return;
+  if (start && performance.now() - start >= 30000) {
+    finish("Humans home!");
+    return;
+  }
   audio ??= new AudioContext();
   if (audio.state === "suspended") void audio.resume();
   if (!start) start = performance.now();
@@ -319,6 +406,10 @@ field.onpointerdown = (e) => {
   let fx = "",
     hurt = false;
   if (target.closest("#angel")) {
+    if (remaining === 0) {
+      shatter();
+      return;
+    }
     const a = get("#angel");
     a.classList.remove("shake");
     a.getBoundingClientRect();
@@ -351,6 +442,7 @@ field.onpointerdown = (e) => {
           "#a82322",
         );
     } else {
+      remaining--;
       score++;
       fx +=
         '<text x="12" y="-13" font-family="monospace" font-weight="bold">+1</text>';
@@ -359,6 +451,7 @@ field.onpointerdown = (e) => {
     hurt = true;
     fx = path("M3 -49L-12 -4H-2L-9 37 18 -13H5Z", gold, ink, 2);
   } else if (wire) {
+    remaining--;
     snip(wire, p.x);
   }
   catCry(hurt);
@@ -372,15 +465,21 @@ field.onpointerdown = (e) => {
   setTimeout(() => mark.remove(), 700);
   if (hurt) {
     lives--;
-    get("#hearts").children[lives]!.classList.add("broken");
+    const heart = get("#hearts").children[lives]!;
+    heart.classList.remove("regained");
+    heart.classList.add("broken");
   }
   hud();
   if (!lives) finish("Cat down");
-  else if (score === balls.filter((_, i) => i % 5 !== 3).length)
-    finish("Tree trashed!");
+  else if (remaining === 0 && !get("#angel").classList.contains("vulnerable")) {
+    clearTimeout(msgTimer);
+    get("#message").textContent = "";
+    get("#angel").classList.add("vulnerable");
+    tone(1100, 0.25);
+  }
 };
 function tick(now: number) {
-  if (!ended) {
+  if (!ended && !transitioning) {
     const next = Math.floor(now / 1100) % 4;
     if (phase !== next) {
       phase = next;
@@ -396,9 +495,8 @@ function tick(now: number) {
       if (start) tone(80, 0.07, "sawtooth");
     }
     if (start) {
-      const left = Math.max(0, 60 - Math.floor((now - start) / 1000));
-      get("time").textContent =
-        "◷ " + (left === 60 ? "01:00" : "00:" + String(left).padStart(2, "0"));
+      const left = Math.max(0, 30 - Math.floor((now - start) / 1000));
+      get("time").textContent = "◷ " + left;
       if (!left) finish("Humans home!");
     }
   }

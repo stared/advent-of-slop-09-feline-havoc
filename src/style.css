@@ -193,3 +193,49 @@ h2 {
     height: min(73svh, 115vw);
   }
 }
+
+.vulnerable {
+  animation: beckon 0.55s ease-in-out infinite alternate;
+}
+@keyframes beckon {
+  from {
+    filter: drop-shadow(0 0 2px #e44125);
+  }
+  to {
+    filter: drop-shadow(0 0 9px #e44125);
+    transform: scale(1.12);
+  }
+}
+.shard {
+  animation: shatter 0.94s cubic-bezier(0.36, 0.03, 0.87, 0.61) forwards;
+}
+@keyframes shatter {
+  18% {
+    transform: translate(calc(var(--dx) * 0.25), -18px) rotate(25deg);
+  }
+  100% {
+    transform: translate(var(--dx), var(--dy)) rotate(var(--spin));
+  }
+}
+.regained {
+  animation: regain 0.85s ease-out;
+}
+@keyframes regain {
+  0% {
+    opacity: 0.15;
+    transform: translateY(12px) scale(0.5);
+  }
+  45% {
+    color: #ff594d;
+    transform: scale(1.8);
+    filter: drop-shadow(0 0 4px gold);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@media (max-width: 420px) {
+  .hud {
+    gap: 4px;
+  }
+}

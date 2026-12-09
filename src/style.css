@@ -300,7 +300,7 @@ h2 {
 }
 .bonus .glint {
   display: inline;
-  animation: glint 2.4s ease-in-out both;
+  animation: glint var(--glint-duration) ease-in-out var(--glint-delay) both;
 }
 @keyframes glint {
   0% {

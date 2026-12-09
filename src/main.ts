@@ -519,24 +519,37 @@ field.onpointerdown = (e) => {
   }
 };
 let glints: { ornament: Element; next: number }[] = [];
+function lightGlint(entry: (typeof glints)[number], now: number, phase = 0) {
+  const duration = 2100 + Math.random() * 600;
+  const elapsed = duration * phase;
+  const style = (entry.ornament as SVGElement).style;
+  style.setProperty("--glint-duration", duration + "ms");
+  style.setProperty("--glint-delay", -elapsed + "ms");
+  entry.ornament.classList.add("bonus");
+  entry.next = now + duration - elapsed;
+}
 function scheduleGlints() {
   const now = performance.now();
   glints = Array.from(field.querySelectorAll("[data-ball]"), (ornament) => ({
     ornament,
     next: now + Math.random() * 11000,
   })).sort((a, b) => a.next - b.next);
-  // Start with a few reflections already catching the light.
-  for (const entry of glints.slice(0, Math.ceil(glints.length / 8))) {
-    entry.ornament.classList.add("bonus");
-    entry.next = now + 2400;
-  }
+  const opening = glints.slice(0, Math.ceil(glints.length / 8));
+  opening.forEach((entry, index) => {
+    const phase = (index + Math.random() * 0.2) / opening.length;
+    lightGlint(entry, now, phase);
+  });
 }
 function updateGlints(now: number) {
   for (const entry of glints) {
     if (now < entry.next || entry.ornament.hasAttribute("pointer-events"))
       continue;
-    const lit = entry.ornament.classList.toggle("bonus");
-    entry.next = now + (lit ? 2400 : 5500 + Math.random() * 10000);
+    if (entry.ornament.classList.contains("bonus")) {
+      entry.ornament.classList.remove("bonus");
+      entry.next = now + 5500 + Math.random() * 10000;
+    } else {
+      lightGlint(entry, now);
+    }
   }
 }
 function tick(now: number) {

@@ -18,11 +18,11 @@ const circle = (
   width = 1,
 ) =>
   `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${width}"/>`;
-const tips: { x: number; y: number }[] = [];
+const branches: { left: number; right: number; y: number }[] = [];
 function pine(x: number, y: number, w: number, depth: number): string {
   const h = w * 0.8;
   if (!depth) {
-    tips.push({ x, y: y + h - 3 });
+    branches.push({ left: x - w / 2 + 2, right: x + w / 2 - 2, y: y + h });
     return (
       path(`M${x} ${y}l${w / 2} ${h}h-${w}Z`, "#27513a", ink, 0.65) +
       path(`M${x} ${y + 2}l-${w * 0.35} ${h * 0.8}l${w * 0.28} -3Z`, "#4e7853")
@@ -58,7 +58,7 @@ const wires: [number, number, number, number, number, number][] = [
   [221, 253, 336, 304, 415, 249],
   [166, 345, 314, 409, 466, 332],
 ];
-const balls: [number, number][] = [
+const placements: [number, number][] = [
   [315, 143],
   [280, 187],
   [351, 172],
@@ -82,20 +82,27 @@ const balls: [number, number][] = [
   [429, 383],
   [486, 401],
 ];
-function hanger(x: number, y: number, i: number) {
-  const anchor = tips
-    .filter((t) => t.y <= y)
-    .reduce((a, b) =>
-      Math.hypot(a.x - x, a.y - y) < Math.hypot(b.x - x, b.y - y) ? a : b,
-    );
+const canopy = pine(320, 86, 450, 4);
+const balls = placements.map(([preferredX, preferredY]) => {
+  const anchors = branches
+    .filter((branch) => branch.y <= preferredY - 4)
+    .map((branch) => ({
+      x: Math.max(branch.left, Math.min(branch.right, preferredX)),
+      y: branch.y,
+    }));
+  const distance = (point: { x: number; y: number }) =>
+    Math.hypot(point.x - preferredX, point.y - (preferredY - 10));
+  const anchor = anchors.reduce((a, b) => (distance(a) <= distance(b) ? a : b));
+  return {
+    x: anchor.x,
+    y: Math.min(preferredY, anchor.y + 22),
+    anchorY: anchor.y,
+  };
+});
+function hanger(x: number, y: number, anchorY: number, i: number) {
   return (
     `<g id="hanger-${i}" pointer-events="none">` +
-    path(
-      `M${anchor.x} ${anchor.y}Q${x} ${y - 7} ${x} ${y + 2}`,
-      "none",
-      ink,
-      1.35,
-    ) +
+    path(`M${x} ${anchorY}V${y + 2}`, "none", ink, 1.35) +
     "</g>"
   );
 }
@@ -124,7 +131,7 @@ for (const a of [0, 2.0944, 4.1888]) {
 }
 function impact(x: number, i: number) {
   const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
-  group.setAttribute("transform", `translate(${x + 15} 473)`);
+  group.setAttribute("transform", `translate(${x} 473)`);
   group.setAttribute("pointer-events", "none");
   group.innerHTML = Array.from({ length: 6 }, (_, k) =>
     path(
@@ -160,6 +167,44 @@ function tone(freq: number, duration: number, type: OscillatorType = "square") {
   o.start();
   o.stop(now + duration);
 }
+function catCry(hurt: boolean) {
+  if (muted || !audio) return;
+  const now = audio.currentTime;
+  const duration = hurt ? 0.53 : 0.24;
+  const voice = audio.createOscillator();
+  voice.type = "sawtooth";
+  voice.frequency.setValueAtTime(hurt ? 530 : 230, now);
+  voice.frequency.exponentialRampToValueAtTime(
+    hurt ? 1150 : 415,
+    now + duration * 0.21,
+  );
+  voice.frequency.exponentialRampToValueAtTime(
+    hurt ? 410 : 110,
+    now + duration,
+  );
+  const throat = audio.createBiquadFilter();
+  throat.type = "bandpass";
+  throat.Q.value = 1.3;
+  throat.frequency.setValueAtTime(hurt ? 2400 : 1350, now);
+  throat.frequency.exponentialRampToValueAtTime(
+    hurt ? 1500 : 620,
+    now + duration,
+  );
+  const tremor = audio.createOscillator();
+  const depth = audio.createGain();
+  tremor.frequency.value = hurt ? 24 : 43;
+  depth.gain.value = hurt ? 46 : 36;
+  tremor.connect(depth).connect(voice.frequency);
+  const volume = audio.createGain();
+  volume.gain.setValueAtTime(0.001, now);
+  volume.gain.exponentialRampToValueAtTime(hurt ? 0.36 : 0.27, now + 0.014);
+  volume.gain.exponentialRampToValueAtTime(0.001, now + duration);
+  voice.connect(throat).connect(volume).connect(audio.destination);
+  tremor.start(now);
+  voice.start(now);
+  tremor.stop(now + duration);
+  voice.stop(now + duration);
+}
 function say(words: string) {
   if (!muted && "speechSynthesis" in window) {
     speechSynthesis.cancel();
@@ -194,10 +239,9 @@ function reset() {
   get("time").textContent = "◷ 01:00";
   get("#end").setAttribute("hidden", "");
   get("#message").textContent = "";
-  tips.length = 0;
   field.innerHTML =
     path("M72 475H568", "none", ink) +
-    path("M312 432H328V464H312Z", "#886042", ink, 2) +
+    path("M312 446H328V464H312Z", "#886042", ink, 2) +
     path(
       "M303 455H337L334 465 351 471V475H339L320 467 301 475H289V471L306 465Z",
       "#688797",
@@ -205,8 +249,8 @@ function reset() {
       2,
     ) +
     circle(320, 460, 2, gold, ink) +
-    pine(320, 86, 450, 4) +
-    balls.map(([x, y], i) => hanger(x, y, i)).join("") +
+    canopy +
+    balls.map(({ x, y, anchorY }, i) => hanger(x, y, anchorY, i)).join("") +
     wires
       .map(([x, y, cx, cy, ex, ey], i) => {
         const d = `M${x} ${y}Q${cx} ${cy} ${ex} ${ey}`;
@@ -221,7 +265,7 @@ function reset() {
         );
       })
       .join("") +
-    balls.map(([x, y], i) => ornament(x, y, i)).join("") +
+    balls.map(({ x, y }, i) => ornament(x, y, i)).join("") +
     `<g transform="translate(320 57)"><g id="angel">` +
     circle(0, 0, 42, "transparent") +
     angel +
@@ -257,7 +301,7 @@ field.onpointerdown = (e) => {
   } else if (ball) {
     const index = Number(ball.getAttribute("data-ball"));
     get(`#hanger-${index}`).remove();
-    const [x, y] = balls[index]!;
+    const { x, y } = balls[index]!;
     (ball as SVGElement).style.setProperty("--drop", 454 - y + "px");
     setTimeout(() => {
       if (ball.isConnected) impact(x, index);
@@ -277,12 +321,12 @@ field.onpointerdown = (e) => {
       score++;
       fx +=
         '<text x="12" y="-13" font-family="monospace" font-weight="bold">+1</text>';
-      tone(680, 0.18);
     }
   } else if (wire?.querySelector(".lit")) {
     hurt = true;
     fx = path("M3 -49L-12 -4H-2L-9 37 18 -13H5Z", gold, ink, 2);
-  } else tone(145, 0.08, "sawtooth");
+  }
+  catCry(hurt);
   for (let i = 0; i < 3; i++)
     fx += path(`M${-17 + i * 7} 16q5 -17 23 -32l-18 29Z`, ink);
   field.insertAdjacentHTML(
@@ -293,8 +337,6 @@ field.onpointerdown = (e) => {
   setTimeout(() => mark.remove(), 700);
   if (hurt) {
     lives--;
-    tone(810, 0.35, "sawtooth");
-    tone(735, 0.32, "triangle");
   }
   hud();
   if (!lives) finish("Cat down");

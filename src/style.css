@@ -1,0 +1,147 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #eff3f8;
+  color: #202b23;
+  font-family: "Courier New", monospace;
+}
+main {
+  width: min(980px, 96vw);
+  margin: 38px auto 0;
+}
+header {
+  border-block: 3px solid;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+  gap: 8px;
+}
+h1 {
+  font:
+    1000 clamp(24px, 4vw, 48px)/1 Arial,
+    sans-serif;
+  letter-spacing: -0.08em;
+  margin: 0;
+}
+i {
+  color: #bc392d;
+}
+.hud {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-weight: bold;
+}
+.hud span {
+  color: #b7322b;
+  letter-spacing: 1px;
+}
+.hud button,
+button {
+  background: #202b23;
+  color: #eff3f8;
+  border: 0;
+  padding: 7px 12px;
+  font: inherit;
+  cursor: pointer;
+}
+section {
+  height: min(78vh, 730px);
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-bottom: 3px solid;
+  background-image: radial-gradient(#c8d1dc 0.6px, transparent 1px);
+  background-size: 8px 8px;
+}
+svg {
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+  user-select: none;
+}
+#message,
+#end {
+  position: absolute;
+  background: #202b23;
+  color: #f3f6fa;
+  text-align: center;
+  padding: 12px;
+  max-width: 90%;
+}
+#message {
+  top: 17%;
+  pointer-events: none;
+}
+#message:empty {
+  display: none;
+}
+#end {
+  border: 4px double #eff3f8;
+  padding: 25px;
+}
+#end button {
+  background: #f3be46;
+  color: #202b23;
+}
+h2 {
+  margin: 0;
+  text-transform: uppercase;
+}
+.fall {
+  animation: fall 0.45s ease-in forwards;
+}
+.scratch {
+  animation: fade 0.65s forwards;
+}
+.shake {
+  animation: shake 0.3s;
+}
+.lit {
+  filter: drop-shadow(0 0 2px #47e5ff);
+  stroke: #9af9ff;
+  stroke-width: 3;
+  stroke-dasharray: 6 3;
+}
+.dead {
+  opacity: 0.22;
+}
+@keyframes fade {
+  55% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes fall {
+  to {
+    transform: translate(15px, var(--drop)) rotate(35deg);
+    opacity: 0;
+  }
+}
+@keyframes shake {
+  25%,
+  75% {
+    transform: translateX(-4px);
+  }
+  50% {
+    transform: translateX(5px);
+  }
+}
+@media (max-width: 650px) {
+  header {
+    flex-wrap: wrap;
+  }
+  .hud {
+    width: 100%;
+    justify-content: space-between;
+  }
+  section {
+    height: min(73svh, 115vw);
+  }
+}

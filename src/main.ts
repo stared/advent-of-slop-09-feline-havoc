@@ -192,6 +192,7 @@ let lives = 7,
   start = 0,
   ended = false,
   muted = false,
+  bonusPhase = -1,
   phase = -1,
   msgTimer = 0;
 let audio: AudioContext | undefined;
@@ -280,7 +281,7 @@ function reset() {
 function renderLevel() {
   const canopy = buildTree();
   transitioning = false;
-  phase = -1;
+  phase = bonusPhase = -1;
   start = level === 1 ? 0 : performance.now();
   clearTimeout(msgTimer);
   hud();
@@ -413,7 +414,6 @@ async function shatter() {
   }, 1050);
 }
 function awardPoints(points: number, p: DOMPoint) {
-  remaining--;
   score += points;
   field.insertAdjacentHTML(
     "beforeend",
@@ -440,7 +440,8 @@ field.onpointerdown = (e) => {
     ball = target.closest("[data-ball]"),
     wire = target.closest("[data-wire]");
   let fx = "",
-    hurt = false;
+    hurt = false,
+    laughing = false;
   if (target.closest("#angel")) {
     if (remaining === 0) {
       shatter();
@@ -469,6 +470,11 @@ field.onpointerdown = (e) => {
     ball.setAttribute("pointer-events", "none");
     ball.firstElementChild!.classList.add("fall");
     hurt = index % 5 === 3;
+    const bonus = ball.classList.contains("bonus");
+    ball.classList.remove("bonus");
+    if (!hurt) remaining--;
+    if (bonus || !hurt) awardPoints(bonus ? 10 : 1, p);
+    laughing = bonus && hurt;
     if (hurt) {
       for (let i = 0; i < 16; i++)
         fx += circle(
@@ -477,17 +483,17 @@ field.onpointerdown = (e) => {
           2 + (i % 4),
           "#a82322",
         );
-    } else {
-      awardPoints(1, p);
     }
   } else if (wire?.querySelector(".lit")) {
     hurt = true;
     fx = path("M3 -49L-12 -4H-2L-9 37 18 -13H5Z", gold, ink, 2);
   } else if (wire) {
+    remaining--;
     snip(wire, p.x);
     awardPoints(2, p);
   }
-  catCry(hurt);
+  if (laughing) say("Ha! Ha! Ha!");
+  else catCry(hurt);
   for (let i = 0; i < 3; i++)
     fx += path(`M${-17 + i * 7} 16q5 -17 23 -32l-18 29Z`, ink);
   field.insertAdjacentHTML(
@@ -528,6 +534,23 @@ function tick(now: number) {
       if (start) tone(80, 0.07, "sawtooth");
     }
     if (start) {
+      const beat = Math.floor((now - start) / 1650);
+      if (beat !== bonusPhase) {
+        bonusPhase = beat;
+        field.querySelector(".bonus")?.classList.remove("bonus");
+        if (beat % 2 === 1) {
+          const available = Array.from(
+            field.querySelectorAll("[data-ball]:not([pointer-events])"),
+          );
+          const wantGlass = beat % 4 === 3;
+          const preferred = available.filter(
+            (el) =>
+              (Number(el.getAttribute("data-ball")) % 5 === 3) === wantGlass,
+          );
+          const pool = preferred.length ? preferred : available;
+          pool[Math.floor(Math.random() * pool.length)]?.classList.add("bonus");
+        }
+      }
       const left = Math.max(0, 30 - Math.floor((now - start) / 1000));
       get("time").textContent = "◷ " + left;
       if (!left) finish("Humans home!");

@@ -291,3 +291,21 @@ h2 {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+
+.bonus {
+  animation: bonus-glint 0.55s ease-in-out infinite alternate;
+}
+@keyframes bonus-glint {
+  from {
+    filter: drop-shadow(0 0 2px #f4ae18);
+  }
+  to {
+    filter: brightness(1.7) drop-shadow(0 0 6px #ff8e00);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bonus {
+    animation: none;
+    filter: drop-shadow(0 0 5px #ff8e00);
+  }
+}

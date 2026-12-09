@@ -357,23 +357,46 @@ function snip(wire: Element, hitX: number) {
     .forEach((animation) => animation.beginElement());
   tone(1800, 0.07, "sawtooth");
 }
-function shatter() {
+async function shatter() {
   transitioning = true;
-  const a = get("#angel");
-  a.classList.remove("vulnerable", "shake");
+  const angel = get<SVGGElement>("#angel");
+  angel.classList.remove("vulnerable", "shake");
+  clearTimeout(msgTimer);
   get("#message").textContent = "";
-  // Rings, eyes and gilded splinters scatter from the crown onto the floor.
-  a.innerHTML = Array.from({ length: 14 + level * 4 }, (_, i) => {
+  angel.insertAdjacentHTML(
+    "beforeend",
+    '<text class="angel-cry" x="30" y="-19">Noooo…</text>',
+  );
+  say("Nooooo!");
+  tone(480, 1.08, "triangle");
+  // The rotated crown is 40 units tall below its centre. Its rim meets y=475.
+  const landing = "translate(45px, 378px) rotate(65deg)";
+  const fall = angel.animate(
+    [
+      { transform: "translate(0,0) rotate(0deg)", offset: 0 },
+      {
+        transform: "translate(5px,-5px) rotate(-13deg)",
+        offset: 0.19,
+        easing: "cubic-bezier(.45,0,.92,.6)",
+      },
+      { transform: landing, offset: 1 },
+    ],
+    { duration: 1200, fill: "forwards" },
+  );
+  await fall.finished;
+  fall.cancel();
+  angel.setAttribute("transform", "translate(45 414)");
+  angel.innerHTML = Array.from({ length: 14 + level * 4 }, (_, i) => {
     const angle = i * 2.4,
-      x = 31 * Math.cos(angle),
-      y = 29 * Math.sin(angle);
+      dx = Math.cos(angle) * (38 + i * 3);
     const piece =
       i % 3 === 0
-        ? eye(0, 0, 0.8)
+        ? eye(0, 0, 0.65)
         : path("M-8 -3Q0 -7 9 -3L6 2Q0 -1 -7 3Z", gold, ink, 1.3);
-    return `<g transform="translate(${x} ${y})"><g class="shard" style="--dx:${Math.cos(angle) * (40 + i * 3)}px;--dy:${414 - y}px;--spin:${i * 53}deg">${piece}</g></g>`;
+    return `<g class="shard" style="--dx:${dx}px;--lift:${-14 - ((i * 17) % 47)}px;--spin:${i * 53}deg">${piece}</g>`;
   }).join("");
-  tone(820, 0.6, "sawtooth");
+  tone(175, 0.32, "sawtooth");
+  tone(1480, 0.18, "square");
   if (lives < 7) {
     const heart = get("#hearts").children[lives++]!;
     heart.classList.remove("broken");

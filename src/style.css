@@ -206,15 +206,34 @@ h2 {
     transform: scale(1.12);
   }
 }
+.angel-cry {
+  fill: #202b23;
+  stroke: #eff3f8;
+  stroke-width: 3;
+  paint-order: stroke;
+  font: bold italic 17px monospace;
+}
 .shard {
-  animation: shatter 0.94s cubic-bezier(0.36, 0.03, 0.87, 0.61) forwards;
+  animation: shatter 0.78s linear forwards;
 }
 @keyframes shatter {
-  18% {
-    transform: translate(calc(var(--dx) * 0.25), -18px) rotate(25deg);
+  0% {
+    transform: scale(0.6);
+    animation-timing-function: ease-out;
+  }
+  34% {
+    transform: translate(calc(var(--dx) * 0.55), var(--lift))
+      rotate(calc(var(--spin) * 0.6));
+    animation-timing-function: ease-in;
+  }
+  72% {
+    transform: translate(calc(var(--dx) * 0.88), 0) rotate(var(--spin));
+  }
+  84% {
+    transform: translate(calc(var(--dx) * 0.94), -4px) rotate(var(--spin));
   }
   100% {
-    transform: translate(var(--dx), var(--dy)) rotate(var(--spin));
+    transform: translate(var(--dx), 0) rotate(var(--spin));
   }
 }
 .regained {
@@ -238,4 +257,10 @@ h2 {
   .hud {
     gap: 4px;
   }
+}
+.hud time {
+  flex: 0 0 4.5ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }

@@ -193,8 +193,6 @@ let lives = 7,
   start = 0,
   ended = false,
   muted = false,
-  bonusEpoch = 0,
-  bonusPhase = -1,
   phase = -1,
   msgTimer = 0;
 let audio: AudioContext | undefined;
@@ -283,7 +281,7 @@ function reset() {
 function renderLevel() {
   const canopy = buildTree();
   transitioning = false;
-  phase = bonusPhase = -1;
+  phase = -1;
   start = level === 1 ? 0 : performance.now();
   clearTimeout(msgTimer);
   hud();
@@ -323,8 +321,7 @@ function renderLevel() {
     angel +
     eye(0, 0, 1.75) +
     "</g></g>";
-  bonusEpoch = performance.now();
-  showBonus(0);
+  scheduleGlints();
 }
 function snip(wire: Element, hitX: number) {
   const [x, y, cx, cy, ex, ey] = wires[Number(wire.getAttribute("data-wire"))]!;
@@ -521,20 +518,26 @@ field.onpointerdown = (e) => {
     tone(1100, 0.25);
   }
 };
-function showBonus(beat: number) {
-  bonusPhase = beat;
-  const previous = field.querySelector(".bonus");
-  previous?.classList.remove("bonus");
-  if (beat % 2 === 1) return;
-  const available = Array.from(
-    field.querySelectorAll("[data-ball]:not([pointer-events])"),
-  );
-  const wantGlass = beat % 4 === 2;
-  const preferred = available.filter(
-    (el) => (Number(el.getAttribute("data-ball")) % 5 === 3) === wantGlass,
-  );
-  const pool = preferred.length ? preferred : available;
-  pool[Math.floor(Math.random() * pool.length)]?.classList.add("bonus");
+let glints: { ornament: Element; next: number }[] = [];
+function scheduleGlints() {
+  const now = performance.now();
+  glints = Array.from(field.querySelectorAll("[data-ball]"), (ornament) => ({
+    ornament,
+    next: now + Math.random() * 11000,
+  })).sort((a, b) => a.next - b.next);
+  // Start with a few reflections already catching the light.
+  for (const entry of glints.slice(0, Math.ceil(glints.length / 8))) {
+    entry.ornament.classList.add("bonus");
+    entry.next = now + 2400;
+  }
+}
+function updateGlints(now: number) {
+  for (const entry of glints) {
+    if (now < entry.next || entry.ornament.hasAttribute("pointer-events"))
+      continue;
+    const lit = entry.ornament.classList.toggle("bonus");
+    entry.next = now + (lit ? 2400 : 5500 + Math.random() * 10000);
+  }
 }
 function tick(now: number) {
   if (!ended && !transitioning) {
@@ -552,8 +555,7 @@ function tick(now: number) {
         );
       if (start) tone(80, 0.07, "sawtooth");
     }
-    const beat = Math.floor(Math.max(0, now - bonusEpoch) / 2400);
-    if (beat !== bonusPhase) showBonus(beat);
+    updateGlints(now);
     if (start) {
       const left = Math.max(0, 30 - Math.floor((now - start) / 1000));
       get("time").textContent = "◷ " + left;

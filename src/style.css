@@ -292,20 +292,33 @@ h2 {
   white-space: nowrap;
 }
 
-.bonus {
-  animation: bonus-glint 0.55s ease-in-out infinite alternate;
+.glint {
+  display: none;
+  fill: white;
+  stroke: #664018;
+  stroke-width: 0.9;
 }
-@keyframes bonus-glint {
-  from {
-    filter: drop-shadow(0 0 2px #f4ae18);
+.bonus .glint {
+  display: inline;
+  animation: glint 2.4s ease-in-out both;
+}
+@keyframes glint {
+  0% {
+    opacity: 0.58;
+    transform: scale(0.6);
   }
-  to {
-    filter: brightness(1.7) drop-shadow(0 0 6px #ff8e00);
+  45%,
+  60% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.15);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .bonus {
+  .bonus .glint {
     animation: none;
-    filter: drop-shadow(0 0 5px #ff8e00);
   }
 }

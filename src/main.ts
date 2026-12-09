@@ -161,6 +161,7 @@ function ornament(x: number, y: number, i: number) {
     `<g transform="scale(${[1.16, 1, 0.82, 0.68][level - 1]})">` +
     path("M-4 1H4V6H-4Z", ink) +
     art +
+    '<g pointer-events="none" transform="translate(-5 8)"><path class="glint" d="M0 -12Q1 -2 9 0Q1 1 0 11Q-1 2 -9 0Q-1 -1 0 -12Z"/></g>' +
     "</g></g></g>"
   );
 }
@@ -192,6 +193,7 @@ let lives = 7,
   start = 0,
   ended = false,
   muted = false,
+  bonusEpoch = 0,
   bonusPhase = -1,
   phase = -1,
   msgTimer = 0;
@@ -321,6 +323,8 @@ function renderLevel() {
     angel +
     eye(0, 0, 1.75) +
     "</g></g>";
+  bonusEpoch = performance.now();
+  showBonus(0);
 }
 function snip(wire: Element, hitX: number) {
   const [x, y, cx, cy, ex, ey] = wires[Number(wire.getAttribute("data-wire"))]!;
@@ -517,6 +521,21 @@ field.onpointerdown = (e) => {
     tone(1100, 0.25);
   }
 };
+function showBonus(beat: number) {
+  bonusPhase = beat;
+  const previous = field.querySelector(".bonus");
+  previous?.classList.remove("bonus");
+  if (beat % 2 === 1) return;
+  const available = Array.from(
+    field.querySelectorAll("[data-ball]:not([pointer-events])"),
+  );
+  const wantGlass = beat % 4 === 2;
+  const preferred = available.filter(
+    (el) => (Number(el.getAttribute("data-ball")) % 5 === 3) === wantGlass,
+  );
+  const pool = preferred.length ? preferred : available;
+  pool[Math.floor(Math.random() * pool.length)]?.classList.add("bonus");
+}
 function tick(now: number) {
   if (!ended && !transitioning) {
     const next = Math.floor(now / 1100) % 4;
@@ -533,24 +552,9 @@ function tick(now: number) {
         );
       if (start) tone(80, 0.07, "sawtooth");
     }
+    const beat = Math.floor(Math.max(0, now - bonusEpoch) / 2400);
+    if (beat !== bonusPhase) showBonus(beat);
     if (start) {
-      const beat = Math.floor((now - start) / 1650);
-      if (beat !== bonusPhase) {
-        bonusPhase = beat;
-        field.querySelector(".bonus")?.classList.remove("bonus");
-        if (beat % 2 === 1) {
-          const available = Array.from(
-            field.querySelectorAll("[data-ball]:not([pointer-events])"),
-          );
-          const wantGlass = beat % 4 === 3;
-          const preferred = available.filter(
-            (el) =>
-              (Number(el.getAttribute("data-ball")) % 5 === 3) === wantGlass,
-          );
-          const pool = preferred.length ? preferred : available;
-          pool[Math.floor(Math.random() * pool.length)]?.classList.add("bonus");
-        }
-      }
       const left = Math.max(0, 30 - Math.floor((now - start) / 1000));
       get("time").textContent = "◷ " + left;
       if (!left) finish("Humans home!");

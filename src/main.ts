@@ -215,11 +215,6 @@ function say(words: string) {
   }
 }
 function hud() {
-  get("#hearts").innerHTML =
-    "♥".repeat(lives) +
-    '<span class="dead">' +
-    "♥".repeat(7 - lives) +
-    "</span>";
   get("#hearts").setAttribute("aria-label", lives + " lives");
   get("#score").textContent = "✦ " + String(score).padStart(3, "0");
 }
@@ -235,6 +230,7 @@ function reset() {
   score = start = 0;
   ended = false;
   phase = -1;
+  get("#hearts").innerHTML = '<span class="heart">♥</span>'.repeat(lives);
   hud();
   get("time").textContent = "◷ 01:00";
   get("#end").setAttribute("hidden", "");
@@ -271,6 +267,43 @@ function reset() {
     angel +
     eye(0, 0, 1.75) +
     "</g></g>";
+}
+function snip(wire: Element, hitX: number) {
+  const [x, y, cx, cy, ex, ey] = wires[Number(wire.getAttribute("data-wire"))]!;
+  // Bisect the cable's monotone horizontal coordinate to split the Bézier at the claw.
+  let lo = 0,
+    hi = 1;
+  for (let i = 0; i < 12; i++) {
+    const t = (lo + hi) / 2,
+      u = 1 - t;
+    if (u * u * x + 2 * u * t * cx + t * t * ex < hitX) lo = t;
+    else hi = t;
+  }
+  const t = (lo + hi) / 2,
+    u = 1 - t;
+  const ax = u * x + t * cx,
+    ay = u * y + t * cy,
+    bx = u * cx + t * ex,
+    by = u * cy + t * ey;
+  const sx = u * ax + t * bx,
+    sy = u * ay + t * by;
+  function end(px: number, py: number, qx: number, qy: number) {
+    const from = `M${px} ${py} Q${qx} ${qy} ${sx} ${sy}`;
+    const dx = sx - px;
+    const floorY = Math.min(471, py + Math.hypot(dx, sy - py));
+    const restingX = px + dx * 0.22;
+    const to = `M${px} ${py} Q${px + dx * 0.32} ${(py + floorY) / 2} ${restingX} ${floorY}`;
+    return (
+      `<path d="${to}" fill="none" stroke="${ink}" stroke-width="4" stroke-linecap="round"><animate attributeName="d" from="${from}" to="${to}" begin="indefinite" dur=".35s"/></path>` +
+      circle(px, py, 3.8, "#aebac1", ink, 1.3)
+    );
+  }
+  wire.innerHTML = end(x, y, ax, ay) + end(ex, ey, bx, by);
+  wire.setAttribute("pointer-events", "none");
+  wire
+    .querySelectorAll("animate")
+    .forEach((animation) => animation.beginElement());
+  tone(1800, 0.07, "sawtooth");
 }
 field.onpointerdown = (e) => {
   if (ended) return;
@@ -325,6 +358,8 @@ field.onpointerdown = (e) => {
   } else if (wire?.querySelector(".lit")) {
     hurt = true;
     fx = path("M3 -49L-12 -4H-2L-9 37 18 -13H5Z", gold, ink, 2);
+  } else if (wire) {
+    snip(wire, p.x);
   }
   catCry(hurt);
   for (let i = 0; i < 3; i++)
@@ -337,6 +372,7 @@ field.onpointerdown = (e) => {
   setTimeout(() => mark.remove(), 700);
   if (hurt) {
     lives--;
+    get("#hearts").children[lives]!.classList.add("broken");
   }
   hud();
   if (!lives) finish("Cat down");
@@ -350,7 +386,13 @@ function tick(now: number) {
       phase = next;
       field
         .querySelectorAll(".pulse")
-        .forEach((el, i) => el.classList.toggle("lit", (phase + i) % 4 < 2));
+        .forEach((el) =>
+          el.classList.toggle(
+            "lit",
+            (phase + Number(el.parentElement!.getAttribute("data-wire"))) % 4 <
+              2,
+          ),
+        );
       if (start) tone(80, 0.07, "sawtooth");
     }
     if (start) {

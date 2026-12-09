@@ -112,8 +112,51 @@ h2 {
   stroke-width: 3;
   stroke-dasharray: 6 3;
 }
-.dead {
-  opacity: 0.22;
+.heart {
+  display: inline-block;
+  position: relative;
+}
+.hud .heart.broken {
+  color: #b7322b38;
+}
+.broken::before,
+.broken::after {
+  content: "♥";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: #d22825;
+  animation: heart-break 0.8s cubic-bezier(0.36, 0.03, 0.87, 0.61) forwards;
+}
+.broken::before {
+  clip-path: polygon(0 0, 57% 0, 40% 43%, 58% 54%, 38% 100%, 0 100%);
+  --side: -0.52em;
+  --tilt: -32deg;
+}
+.broken::after {
+  clip-path: polygon(57% 0, 100% 0, 100% 100%, 38% 100%, 58% 54%, 40% 43%);
+  --side: 0.52em;
+  --tilt: 32deg;
+}
+@keyframes heart-break {
+  0% {
+    transform: scale(1.45);
+    color: white;
+  }
+  32% {
+    transform: translate(var(--side), -0.28em) rotate(var(--tilt)) scale(1.25);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--side), 1.2em) rotate(var(--tilt));
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .broken::before,
+  .broken::after {
+    display: none;
+  }
 }
 @keyframes fade {
   55% {

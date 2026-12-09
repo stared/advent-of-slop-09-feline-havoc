@@ -70,33 +70,39 @@ svg {
   cursor: crosshair;
   user-select: none;
 }
-#message,
-#end {
+#message {
   position: absolute;
+  top: 17%;
   background: #202b23;
   color: #f3f6fa;
   text-align: center;
   padding: 12px;
   max-width: 90%;
-}
-#message {
-  top: 17%;
   pointer-events: none;
 }
 #message:empty {
   display: none;
 }
-#end {
-  border: 4px double #eff3f8;
-  padding: 25px;
+#end:not([hidden]) {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding: 12px 0;
 }
-#end button {
-  background: #f3be46;
-  color: #202b23;
-}
-h2 {
+#end h2, #end p {
   margin: 0;
-  text-transform: uppercase;
+}
+#end h2 {
+  font-size: clamp(18px, 3vw, 26px);
+}
+#again {
+  background: transparent;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+  padding: 6px 0;
 }
 .fall {
   animation: fall 0.45s ease-in forwards;

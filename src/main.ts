@@ -473,8 +473,10 @@ field.onpointerdown = (e) => {
     hurt = index % 5 === 3;
     const bonus = ball.classList.contains("bonus");
     ball.classList.remove("bonus");
-    if (!hurt) remaining--;
-    if (bonus || !hurt) awardPoints(bonus ? 10 : 1, p);
+    if (!hurt) {
+      remaining--;
+      awardPoints(bonus ? 10 : 1, p);
+    }
     laughing = bonus && hurt;
     if (hurt) {
       for (let i = 0; i < 16; i++)

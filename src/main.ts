@@ -259,6 +259,7 @@ function say(words: string) {
 }
 function hud() {
   get("#hearts").setAttribute("aria-label", lives + " lives");
+  get("#score").setAttribute("aria-label", `Score: ${score}`);
   get("#score").textContent = "✦ " + String(score).padStart(3, "0");
 }
 function finish(label: string) {
@@ -411,6 +412,18 @@ async function shatter() {
     }
   }, 1050);
 }
+function awardPoints(points: number, p: DOMPoint) {
+  remaining--;
+  score += points;
+  field.insertAdjacentHTML(
+    "beforeend",
+    `<g pointer-events="none" transform="translate(${p.x + 12} ${p.y - 13})"><text class="point">+${points}</text></g>`,
+  );
+  const point = field.lastElementChild!;
+  point.addEventListener("animationend", () => point.remove(), {
+    once: true,
+  });
+}
 field.onpointerdown = (e) => {
   if (ended || transitioning) return;
   if (start && performance.now() - start >= 30000) {
@@ -465,23 +478,14 @@ field.onpointerdown = (e) => {
           "#a82322",
         );
     } else {
-      remaining--;
-      score++;
-      field.insertAdjacentHTML(
-        "beforeend",
-        `<g pointer-events="none" transform="translate(${p.x + 12} ${p.y - 13})"><text class="point">+1</text></g>`,
-      );
-      const point = field.lastElementChild!;
-      point.addEventListener("animationend", () => point.remove(), {
-        once: true,
-      });
+      awardPoints(1, p);
     }
   } else if (wire?.querySelector(".lit")) {
     hurt = true;
     fx = path("M3 -49L-12 -4H-2L-9 37 18 -13H5Z", gold, ink, 2);
   } else if (wire) {
-    remaining--;
     snip(wire, p.x);
+    awardPoints(2, p);
   }
   catCry(hurt);
   for (let i = 0; i < 3; i++)

@@ -13,6 +13,7 @@ main {
 }
 header {
   border-block: 3px solid;
+  white-space: nowrap;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -100,6 +101,21 @@ h2 {
 .fall {
   animation: fall 0.45s ease-in forwards;
 }
+.point {
+  font: bold 16px monospace;
+  fill: #202b23;
+  stroke: #eff3f8;
+  stroke-width: 2px;
+  paint-order: stroke;
+  animation:
+    rise 1.3s ease-out forwards,
+    fade 1.3s forwards;
+}
+@keyframes rise {
+  to {
+    transform: translateY(-42px);
+  }
+}
 .scratch {
   animation: fade 0.65s forwards;
 }
@@ -183,11 +199,21 @@ h2 {
 }
 @media (max-width: 650px) {
   header {
-    flex-wrap: wrap;
+    gap: 4px;
+  }
+  h1 {
+    font-size: clamp(14px, 4.45vw, 29px);
   }
   .hud {
-    width: 100%;
-    justify-content: space-between;
+    gap: clamp(3px, 1.4vw, 9px);
+    font-size: clamp(11px, 3vw, 16px);
+  }
+  #hearts {
+    font-size: clamp(17px, 5vw, 27px);
+  }
+  .hud button {
+    width: 2em;
+    padding: 7px 0;
   }
   section {
     height: min(73svh, 115vw);
@@ -259,7 +285,8 @@ h2 {
   }
 }
 .hud time {
-  flex: 0 0 4.5ch;
+  width: 4.5ch;
+  flex: none;
   text-align: right;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;

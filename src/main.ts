@@ -283,7 +283,7 @@ function renderLevel() {
   start = level === 1 ? 0 : performance.now();
   clearTimeout(msgTimer);
   hud();
-  get("#level").textContent = "LV " + level;
+  get("#level").textContent = "LVL " + level;
   get("time").textContent = "◷ 30";
   get("#end").setAttribute("hidden", "");
   get("#message").textContent = "";
@@ -467,8 +467,14 @@ field.onpointerdown = (e) => {
     } else {
       remaining--;
       score++;
-      fx +=
-        '<text x="12" y="-13" font-family="monospace" font-weight="bold">+1</text>';
+      field.insertAdjacentHTML(
+        "beforeend",
+        `<g pointer-events="none" transform="translate(${p.x + 12} ${p.y - 13})"><text class="point">+1</text></g>`,
+      );
+      const point = field.lastElementChild!;
+      point.addEventListener("animationend", () => point.remove(), {
+        once: true,
+      });
     }
   } else if (wire?.querySelector(".lit")) {
     hurt = true;
